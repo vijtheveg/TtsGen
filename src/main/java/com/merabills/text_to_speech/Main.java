@@ -10,6 +10,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -44,13 +45,23 @@ public class Main {
         final String inputFolder;
         final String stringNameRegex;
         final String outputFolderFormat;
+        final Set<String> unsupportedLanguages;
 
         // Validate and extract command-line arguments
-        if (args.length == 3) {
+        if (args.length == 3 || args.length == 4) {
 
             inputFolder = args[0];
             stringNameRegex = args[1];
             outputFolderFormat = args[2];
+            if (args.length == 4 && !args[3].isBlank()) {
+                unsupportedLanguages = Arrays.stream(args[3].replaceAll("[\\[\\]]", "").split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .collect(Collectors.toSet());
+            } else {
+                unsupportedLanguages = Collections.emptySet();
+            }
+            System.out.println("Unsupported languages: " + unsupportedLanguages);
         } else
             throw new IllegalArgumentException("Expected exactly 3 arguments: <inputFolder> <stringNameRegex> <outputFolderFormat>");
 
@@ -86,6 +97,11 @@ public class Main {
                     languageCode = folderName.substring(INPUT_FOLDER_NAME_PREFIX.length());
                 else
                     return; // We don't care about this subfolder
+
+                if (unsupportedLanguages.contains(languageCode)) {
+                    System.out.printf("Skipping unsupported language '%s'\n", languageCode);
+                    return;
+                }
 
                 // Prepare corresponding output subfolder by replacing format placeholders with the language code
                 // For example, 'output/res-%1$s/' becomes 'output/res-hi/'
